@@ -1,0 +1,54 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shift Manager — Вход</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+        .login-container { background: white; padding: 40px; border-radius: 16px; box-shadow: 0 8px 32px rgba(0,0,0,0.3); width: 100%; max-width: 400px; }
+        .login-container h2 { text-align: center; margin-bottom: 8px; color: #1a1a2e; font-size: 1.8rem; }
+        .login-container p { text-align: center; color: #666; margin-bottom: 24px; font-size: 0.9rem; }
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; margin-bottom: 6px; font-weight: 500; color: #555; font-size: 0.9rem; }
+        .form-group input { width: 100%; padding: 12px 14px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 1rem; transition: border-color 0.2s; }
+        .form-group input:focus { outline: none; border-color: #4ecca3; }
+        .btn { width: 100%; padding: 12px; border: none; border-radius: 8px; cursor: pointer; font-size: 1rem; font-weight: 500; transition: all 0.2s; }
+        .btn-primary { background: #4ecca3; color: white; }
+        .btn-primary:hover { background: #3db892; }
+        .error { background: #fce4ec; color: #c62828; padding: 12px; border-radius: 8px; margin-bottom: 16px; font-size: 0.9rem; text-align: center; border: 1px solid #f8bbd0; }
+        .credentials { background: #e8f5e9; color: #2e7d32; padding: 12px; border-radius: 8px; margin-top: 24px; font-size: 0.85rem; border: 1px solid #c8e6c9; }
+        .credentials h4 { margin-bottom: 8px; }
+        .credentials p { margin: 4px 0; text-align: left; }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <h2>Shift Manager</h2>
+        <p>Управление сменами сотрудников</p>
+
+        {% if error %}
+        <div class="error">{{ error }}</div>
+        {% endif %}
+
+        <form method="POST" action="{{ url_for('login') }}">
+            <div class="form-group">
+                <label for="username">Имя пользователя</label>
+                <input type="text" id="username" name="username" required autofocus>
+            </div>
+            <div class="form-group">
+                <label for="password">Пароль</label>
+                <input type="password" id="password" name="password" required>
+            </div>
+            <button type="submit" class="btn btn-primary">Войти</button>
+        </form>
+
+        <div class="credentials">
+            <h4>Демо-доступ:</h4>
+            <p><strong>Руководитель:</strong> admin / admin123</p>
+            <p><strong>Сотрудник:</strong> employee / employee123</p>
+        </div>
+    </div>
+</body>
+</html>

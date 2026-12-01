@@ -1,0 +1,286 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<script>
+window._employeesData = {{ employees | tojson }};
+window._userRole = "{{ session.get('role', 'employee') }}";
+</script>
+
+<h1>Расписание</h1>
+
+<div id="alertBox"></div>
+
+<div class="week-nav">
+    <button onclick="changeView(-1)">← Назад</button>
+    <span id="viewLabel"></span>
+    <button onclick="goToToday()">Сегодня</button>
+    <button onclick="changeView(1)">Вперёд →</button>
+</div>
+
+<div class="schedule-grid" id="scheduleGrid"></div>
+
+<!-- Employees List -->
+<div class="card" style="margin-top:20px">
+    <input type="text" id="employeeSearch" placeholder="Поиск по имени..." oninput="filterEmployees()" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:6px;margin-bottom:12px;font-size:14px">
+    <div class="page-header">
+        <h2>Сотрудники <span style="font-size:0.8rem;color:#999">(перетащите на календарь)</span></h2>
+        <button class="btn btn-primary" onclick="openEmployeeModal()" {% if session.get("role") != "admin" %}style="display:none"{% endif %}>+ Добавить</button>
+    </div>
+
+    {% if employees|length == 0 %}
+    <div class="empty-state">
+        <p>Нет сотрудников. Добавьте первого!</p>
+    </div>
+    {% else %}
+    <div class="employees-list" id="employeesList">
+        {% for emp in employees %}
+        <div class="employee-card" 
+             draggable="true"
+             ondragstart="handleEmployeeDragStart(event, {{ emp.id }}, '{{ emp.name | replace("'", "\\'") }}')"
+             ondragend="handleEmployeeDragEnd(event)"
+             onmousedown="handleCardMouseDown(event, {{ emp.id }})"
+             onclick="handleCardClick(event, {{ emp.id }})"
+             data-emp-id="{{ emp.id }}">
+            <div class="emp-avatar">{{ emp.name.split(' ')[0][0]}}{{ emp.name.split(' ')[1][0] if emp.name.split('|')|length > 1 else '' }}</div>
+            <div class="emp-info">
+                <strong>{{ emp.name }}</strong>
+                {% if emp.roles and emp.roles|length > 0 %}
+                    {% for role in emp.roles %}
+                    <span class="role-tag">{{ role.role_name }}{% if session.get("role") == "admin" %} ({{ role.rate }} ₽){% endif %}</span>
+                    {% endfor %}
+                {% endif %}
+            </div>
+            <div class="emp-actions">
+                <button class="btn btn-secondary btn-sm" onclick='editEmployee({{ emp | tojson }})'>✏️</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteEmployee({{ emp.id }})" {% if session.get("role") != "admin" %}style="display:none"{% endif %}>🗑️</button>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+</div>
+
+<!-- Employee Modal -->
+<div class="modal-overlay" id="employeeModal" style="display:none" onclick="closeModal(event)">
+    <div class="modal" onclick="event.stopPropagation()">
+        <h3 id="employeeModalTitle">Новый сотрудник</h3>
+        <form id="employeeForm" onsubmit="saveEmployee(event)">
+            <input type="hidden" id="empId">
+            <div class="form-group">
+                <label>Имя *</label>
+                <input type="text" id="empName" required>
+            </div>
+            <div class="form-group">
+                <label>Телефон</label>
+                <input type="text" id="empPhone">
+            </div>
+            <div class="form-group">
+                <label>Навыки</label>
+                <input type="text" id="empSkills" placeholder="через запятую">
+            </div>
+            <div class="form-group">
+                <label>
+                    <input type="checkbox" id="empActive" checked> Активен
+                </label>
+            </div>
+            
+            <div class="form-group">
+                <label>Роли и ставки</label>
+                <div id="rolesContainer">
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="addRoleField()" style="margin-top:8px">+ Добавить роль</button>
+            </div>
+            
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary" onclick="closeEmployeeModal()">Отмена</button>
+                <button type="submit" class="btn btn-primary">Сохранить</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Quick Shift Modal (from drag) -->
+<div class="modal-overlay" id="quickShiftModal" style="display:none" onclick="closeModal(event)">
+    <div class="modal" onclick="event.stopPropagation()">
+        <h3>Новая задача</h3>
+        <p id="quickShiftInfo" style="color:#666;margin-bottom:16px"></p>
+        <form id="quickShiftForm" onsubmit="saveQuickShift(event)">
+            <input type="hidden" id="quickShiftEmpId">
+            <input type="hidden" id="quickShiftDate">
+            <div class="form-group">
+                <label>Проект *</label>
+                <select id="quickShiftProject" required>
+                    <option value="">Выберите...</option>
+                    {% for proj in projects %}
+                    <option value="{{ proj.id }}">{{ proj.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Роль</label>
+                <select id="quickShiftRole">
+                    <option value="">Без роли</option>
+                </select>
+            </div>
+            <div style="display:flex; gap:12px;">
+                <div class="form-group" style="flex:1">
+                    <label>Начало *</label>
+                    <input type="time" id="quickShiftStart" value="09:00" required>
+                </div>
+                <div class="form-group" style="flex:1">
+                    <label>Конец *</label>
+                    <input type="time" id="quickShiftEnd" value="18:00" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Примечания</label>
+                <textarea id="quickShiftNotes" rows="2" placeholder="Необязательно"></textarea>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary" onclick="closeQuickShiftModal()">Отмена</button>
+                <button type="submit" class="btn btn-primary">Создать задачу</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Create Shift Modal -->
+<div class="modal-overlay" id="shiftModal" style="display:none" onclick="closeModal(event)">
+    <div class="modal" onclick="event.stopPropagation()">
+        <h3>Новая задача</h3>
+        <form id="shiftForm" onsubmit="saveShift(event)">
+            <div class="form-group">
+                <label>Проект *</label>
+                <select id="shiftProject" required>
+                    <option value="">Выберите...</option>
+                    {% for proj in projects %}
+                    <option value="{{ proj.id }}">{{ proj.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Сотрудник *</label>
+                <select id="shiftEmployee" required onchange="updateRoleOptions()">
+                    <option value="">Выберите...</option>
+                    {% for emp in employees %}
+                    {% if emp.active %}
+                    <option value="{{ emp.id }}" data-roles='{{ emp.roles | tojson }}'>{{ emp.name }}</option>
+                    {% endif %}
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Роль</label>
+                <select id="shiftRole">
+                    <option value="">Без роли</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Дата *</label>
+                <input type="date" id="shiftDate" required>
+            </div>
+            <div style="display:flex; gap:12px;">
+                <div class="form-group" style="flex:1">
+                    <label>Начало *</label>
+                    <input type="time" id="shiftStart" value="09:00" required>
+                </div>
+                <div class="form-group" style="flex:1">
+                    <label>Конец *</label>
+                    <input type="time" id="shiftEnd" value="18:00" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Статус</label>
+                <select id="shiftStatus">
+                    <option value="scheduled">Запланирована</option>
+                    <option value="working">Рабочая</option>
+                    <option value="done">Завершена</option>
+                    <option value="cancelled">Отменена</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Примечания</label>
+                <textarea id="shiftNotes" rows="2"></textarea>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary" onclick="closeShiftModal()">Отмена</button>
+                <button type="submit" class="btn btn-primary">Создать задачу</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Shift Modal -->
+<div class="modal-overlay" id="editShiftModal" style="display:none" onclick="closeModal(event)">
+    <div class="modal" onclick="event.stopPropagation()">
+        <h3>Редактировать смену</h3>
+        <form id="editShiftForm" onsubmit="updateShift(event)">
+            <input type="hidden" id="editShiftId">
+            <div class="form-group">
+                <label>Проект *</label>
+                <select id="editShiftProject" required>
+                    <option value="">Выберите...</option>
+                    {% for proj in projects %}
+                    <option value="{{ proj.id }}">{{ proj.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Сотрудник *</label>
+                <select id="editShiftEmployee" required onchange="updateEditRoleOptions()">
+                    <option value="">Выберите...</option>
+                    {% for emp in employees %}
+                    {% if emp.active %}
+                    <option value="{{ emp.id }}" data-roles='{{ emp.roles | tojson }}'>{{ emp.name }}</option>
+                    {% endif %}
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Роль</label>
+                <select id="editShiftRole">
+                    <option value="">Без роли</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Дата *</label>
+                <input type="date" id="editShiftDate" required>
+            </div>
+            <div style="display:flex; gap:12px;">
+                <div class="form-group" style="flex:1">
+                    <label>Начало *</label>
+                    <input type="time" id="editShiftStart" required>
+                </div>
+                <div class="form-group" style="flex:1">
+                    <label>Конец *</label>
+                    <input type="time" id="editShiftEnd" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Статус</label>
+                <select id="editShiftStatus">
+                    <option value="scheduled">Запланирована</option>
+                    <option value="working">Рабочая</option>
+                    <option value="done">Завершена</option>
+                    <option value="cancelled">Отменена</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Примечания</label>
+                <textarea id="editShiftNotes" rows="2"></textarea>
+            </div>
+            {% if user_role == 'admin' %}
+            <div class="form-group">
+                <label>
+                    <input type="checkbox" id="editShiftApproved"> Одобрить задачу
+                </label>
+            </div>
+            {% endif %}
+            <div class="modal-actions">
+                <button type="button" class="btn btn-danger btn-sm" onclick="deleteShift(document.getElementById('editShiftId').value)">Удалить</button>
+                <button type="button" class="btn btn-secondary" onclick="closeEditShiftModal()">Отмена</button>
+                <button type="submit" class="btn btn-primary">Сохранить</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

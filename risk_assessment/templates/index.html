@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Оценка проектных рисков</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        h1 { color: white; text-align: center; margin-bottom: 30px; font-size: 2em; text-shadow: 2px 2px 4px rgba(0,0,0,0.2); }
+        .card { background: white; border-radius: 12px; padding: 25px; margin-bottom: 20px; box-shadow: 0 8px 20px rgba(0,0,0,0.15); }
+        .card h2 { color: #333; margin-bottom: 15px; font-size: 1.4em; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; color: #555; font-weight: 500; }
+        input[type="text"], input[type="number"], textarea, select { width: 100%; padding: 10px; border: 2px solid #ddd; border-radius: 8px; font-size: 14px; transition: border-color 0.3s; }
+        input:focus, textarea:focus, select:focus { border-color: #667eea; outline: none; }
+        textarea { min-height: 100px; resize: vertical; }
+        .btn { padding: 12px 24px; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.3s; margin-right: 10px; margin-top: 10px; }
+        .btn-primary { background: #667eea; color: white; }
+        .btn-primary:hover { background: #5568d3; transform: translateY(-2px); }
+        .btn-success { background: #28a745; color: white; }
+        .btn-success:hover { background: #218838; transform: translateY(-2px); }
+        .btn-danger { background: #dc3545; color: white; padding: 6px 12px; font-size: 12px; }
+        .btn-danger:hover { background: #c82333; }
+        .project-item { border: 2px solid #e0e0e0; border-radius: 10px; margin-bottom: 15px; background: white; box-shadow: 0 4px 12px rgba(0,0,0,0.1); overflow: hidden; }
+        .project-header { display: flex; justify-content: space-between; align-items: center; padding: 15px 20px; background: #f8f9fa; cursor: pointer; user-select: none; }
+        .project-header:hover { background: #e9ecef; }
+        .project-title { font-size: 1.3em; font-weight: 600; color: #333; }
+        .project-toggle-btn { background: #667eea; color: white; border: none; border-radius: 6px; padding: 6px 12px; cursor: pointer; font-size: 13px; font-weight: 500; transition: all 0.3s; }
+        .project-toggle-btn:hover { background: #5568d3; }
+        .project-body { padding: 0 20px 20px 20px; }
+        .project-body.collapsed { display: none; }
+        .project-info { display: flex; gap: 15px; margin-bottom: 15px; flex-wrap: wrap; }
+        .info-badge { background: #f0f0f0; padding: 8px 15px; border-radius: 20px; font-size: 13px; color: #555; }
+        .risk-indicator { display: inline-block; padding: 8px 16px; border-radius: 20px; font-weight: 600; font-size: 14px; color: white; }
+        .risk-low { background: #28a745; }
+        .risk-medium { background: #ffc107; color: #333; }
+        .risk-high { background: #dc3545; }
+        .document-item { background: #f8f9fa; border-left: 4px solid #667eea; padding: 15px; margin-bottom: 12px; border-radius: 0 8px 8px 0; }
+        .document-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .document-title { font-weight: 600; color: #333; font-size: 15px; }
+        .document-meta { display: flex; gap: 10px; margin-top: 5px; flex-wrap: wrap; }
+        .document-type { font-size: 12px; color: #667eea; font-weight: 600; }
+        .document-date { font-size: 12px; color: #888; }
+        .document-quality { font-size: 13px; color: #555; }
+        .quality-badge { display: inline-block; padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; color: white; }
+        .quality-high { background: #28a745; }
+        .quality-medium { background: #ffc107; color: #333; }
+        .quality-low { background: #dc3545; }
+        .document-content { font-size: 13px; color: #666; max-height: 80px; overflow-y: auto; margin-top: 8px; padding: 8px; background: white; border-radius: 6px; line-height: 1.5; }
+        .results-panel { background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); border-radius: 10px; padding: 20px; margin-top: 15px; }
+        .results-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-top: 15px; }
+        .result-item { background: white; padding: 15px; border-radius: 8px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        .result-value { font-size: 1.8em; font-weight: 700; color: #667eea; margin-bottom: 5px; }
+        .result-label { font-size: 12px; color: #666; }
+        .add-doc-form { margin-top: 15px; padding: 15px; background: #f8f9fa; border-radius: 8px; }
+        .form-row { display: flex; gap: 10px; margin-bottom: 10px; }
+        .form-row > * { flex: 1; }
+        .empty-state { text-align: center; padding: 40px; color: #999; }
+        .empty-state svg { width: 80px; height: 80px; margin-bottom: 15px; opacity: 0.5; }
+        .toggle-docs-btn { background: #667eea; color: white; padding: 8px 16px; border: none; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 500; transition: all 0.3s; }
+        .toggle-docs-btn:hover { background: #5568d3; transform: translateY(-1px); }
+        .documents-list { transition: all 0.3s ease; }
+        .documents-list.collapsed { display: none; }
+        .edit-doc-form { margin-top: 10px; padding: 12px; background: #fff3cd; border-radius: 6px; border: 1px solid #ffc107; }
+        .edit-doc-form .form-row { margin-bottom: 8px; }
+        .edit-doc-form input, .edit-doc-form select, .edit-doc-form textarea { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; }
+        .edit-doc-form textarea { min-height: 80px; }
+        .edit-btn { background: #ffc107; color: #333; padding: 6px 12px; border: none; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; margin-right: 5px; }
+        .edit-btn:hover { background: #e0a800; }
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center; }
+        .modal-overlay.active { display: flex; }
+        .modal-content { background: white; border-radius: 12px; padding: 25px; max-width: 600px; width: 90%; max-height: 80vh; overflow-y: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .modal-header h3 { color: #333; }
+        .modal-close { background: #dc3545; color: white; border: none; border-radius: 50%; width: 30px; height: 30px; cursor: pointer; font-size: 18px; display: flex; align-items: center; justify-content: center; }
+        .modal-close:hover { background: #c82333; }
+        .role-badge { position: fixed; top: 20px; right: 20px; background: rgba(255,255,255,0.95); padding: 10px 20px; border-radius: 25px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); display: flex; align-items: center; gap: 10px; z-index: 999; font-weight: 600; color: #333; }
+        .role-badge .logout-btn { background: #dc3545; color: white; border: none; padding: 6px 12px; border-radius: 15px; cursor: pointer; font-size: 12px; font-weight: 600; }
+        .role-badge .logout-btn:hover { background: #c82333; }
+        .login-modal-content { max-width: 400px; }
+        .login-icon { font-size: 48px; text-align: center; margin-bottom: 15px; }
+        .chart-container { position: relative; height: 300px; width: 100%; }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <!-- Бейдж роли -->
+        {% if current_role %}
+        <div class="role-badge">
+            <span>{{ ROLES[current_role]['icon'] }} {{ current_role }}</span>
+            <button class="logout-btn" onclick="logout()">Выйти</button>
+        </div>
+        {% endif %}
+
+        <h1>📊 Оценка проектных рисков</h1>
+
+        <!-- Диаграмма рисков -->
+        {% if chart_data and chart_data['labels'] %}
+        <div class="card">
+            <h2>📈 Диаграмма рисков проектов</h2>
+            <div class="chart-container">
+                <canvas id="riskChart"></canvas>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Форма создания проекта -->
+        <div class="card">
+            <h2>➕ Создать новый проект</h2>
+            <div class="form-row">
+                <div class="form-group" style="flex: 2;">
+                    <label for="projectName">Название проекта:</label>
+                    <input type="text" id="projectName" placeholder="Введите название проекта...">
+                </div>
+                <div class="form-group" style="flex: 1;">
+                    <label for="projectImpact">Приоритет проекта:</label>
+                    <input type="number" id="projectImpact" min="1" max="10" step="1" value="5">
+                </div>
+            </div>
+            {% if current_role and current_role in ['РП', 'Админ'] %}
+            <button class="btn btn-primary" onclick="createProject()">Создать проект</button>
+            {% endif %}
+        </div>
+
+        <!-- Список проектов -->
+        {% for project in projects %}
+        <div class="project-item" id="project_{{ project.id }}">
+            <!-- Заголовок проекта (всегда виден) -->
+            <div class="project-header" onclick="toggleProject({{ project.id }})">
+                <div class="project-title">
+                    <span id="toggleIcon_{{ project.id }}" style="margin-right: 10px;">▼</span>
+                    {{ project.name }}
+                </div>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <span class="info-badge"><strong>Приоритет:</strong> {{ project.impact }}</span>
+                    <span class="info-badge"><strong>Документов:</strong> {{ project.doc_count }}</span>
+                    {% if project.final_risk is not none %}
+                    <span class="risk-indicator {{ project.final_risk < 0.3 and 'risk-low' or project.final_risk < 0.6 and 'risk-medium' or 'risk-high' }}">
+                        Риск: {{ project.final_risk }}
+                    </span>
+                    {% endif %}
+                    {% if project.can_delete %}
+                    <button class="btn btn-danger" onclick="event.stopPropagation(); deleteProject({{ project.id }})">Удалить</button>
+                    {% endif %}
+                    {% if project.can_edit %}
+                    <button class="edit-btn" onclick="event.stopPropagation(); openEditImpactModal({{ project.id }}, {{ project.impact }})" style="background: #17a2b8; color: white;">✏️</button>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Тело проекта (сворачивается/разворачивается) -->
+            <div class="project-body" id="projectBody_{{ project.id }}">
+            
+            <!-- Управление пользователями и разрешениями (только для админа) -->
+            {% if project.can_manage_permissions %}
+            <div style="margin: 15px 0; padding: 15px; background: #fff3cd; border-radius: 8px; border: 1px solid #ffc107;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                    <h4 style="margin: 0; color: #856404;">👥 Управление пользователями и разрешениями:</h4>
+                    <button class="project-toggle-btn" onclick="togglePermissions({{ project.id }})" id="permToggle_{{ project.id }}">▼</button>
+                </div>
+                <p style="font-size: 12px; color: #666; margin-bottom: 10px;">Общие права проекта: 👁️ {{ project.permissions.visible }} | ✏️ {{ project.permissions.editable }}</p>
+                
+                <div id="permContent_{{ project.id }}">
+                <!-- Форма добавления пользователя -->
+                <div style="margin-bottom: 15px; padding-bottom: 15px; border-bottom: 1px solid #ffc107;">
+                    <h5 style="margin-bottom: 8px; color: #856404;">➕ Добавить пользователя:</h5>
+                    <div class="form-row">
+                        <input type="text" id="newUserName_{{ project.id }}" placeholder="Имя пользователя...">
+                        <select id="newUserRole_{{ project.id }}">
+                            <option value="">-- Роль --</option>
+                            {% for type_key in ROLES.keys() %}
+                            {% if type_key != 'Админ' %}
+                            <option value="{{ type_key }}">{{ type_key }}</option>
+                            {% endif %}
+                            {% endfor %}
+                        </select>
+                        <button class="btn btn-primary" onclick="createUser({{ project.id }})" style="margin: 0; padding: 6px 12px; font-size: 12px;">Добавить</button>
+                    </div>
+                </div>
+                
+                <!-- Список пользователей с разрешениями -->
+                {% if project.project_users %}
+                <div style="max-height: 300px; overflow-y: auto;">
+                    {% for user in project.project_users %}
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px; background: white; border-radius: 6px; margin-bottom: 5px;">
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <span style="font-weight: 600;">{{ user.name }}</span>
+                            <span style="font-size: 11px; color: #666;">({{ user.role }})</span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 15px;">
+                            <label style="display: flex; align-items: center; gap: 4px; cursor: pointer; font-size: 12px;" title="Видимость">
+                                <input type="checkbox" class="user-visible" data-user-id="{{ user.id }}" data-project-id="{{ project.id }}" 
+                                    {% if project.permissions.user_permissions.get(user.id|string, {}).visible %}checked{% endif %}>
+                                👁️
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 4px; cursor: pointer; font-size: 12px;" title="Редактирование">
+                                <input type="checkbox" class="user-editable" data-user-id="{{ user.id }}" data-project-id="{{ project.id }}" 
+                                    {% if project.permissions.user_permissions.get(user.id|string, {}).editable %}checked{% endif %}>
+                                ✏️
+                            </label>
+                            <button class="btn btn-danger" onclick="deleteUser({{ user.id }}, {{ project.id }})" style="margin: 0; padding: 4px 8px; font-size: 11px;">✕</button>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p style="font-size: 12px; color: #999;">Нет добавленных пользователей</p>
+                {% endif %}
+                </div>
+            </div>
+            {% endif %}
+            
+            <!-- Список документов -->
+            <div class="documents-list" id="docsList_{{ project.id }}">
+                {% if project.documents %}
+                <h3 style="margin: 15px 0 10px 0; color: #555;">📄 Документы:</h3>
+                {% for doc in project.documents %}
+                <div class="document-item" id="docItem_{{ project.id }}_{{ doc.index }}">
+                    <div class="document-header">
+                        <div>
+                            <div class="document-title">{{ doc.name }}</div>
+                            <div class="document-meta">
+                                <span class="document-type">{{ doc.type }}</span>
+                                <span class="document-date">📅 {{ doc.date }}</span>
+                                {% if doc.quality_score is not none %}
+                                <span>
+                                    <span class="quality-badge {{ doc.quality_score >= 0.7 and 'quality-high' or doc.quality_score >= 0.4 and 'quality-medium' or 'quality-low' }}">
+                                        Качество: {{ doc.quality_score }}
+                                    </span>
+                                </span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% if project.can_edit %}
+                        <div>
+                            <button class="edit-btn" onclick="openEditModal({{ project.id }}, {{ doc.index }})">✏️ Редактировать</button>
+                            <button class="btn btn-danger" onclick="deleteDocument({{ project.id }}, {{ doc.index }})">✕</button>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% if doc.content %}
+                    <div class="document-content">{{ doc.content }}</div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+                {% endif %}
+            </div>
+
+            <!-- Кнопка добавления документа -->
+            {% if project.can_edit %}
+            <button class="btn btn-primary" onclick="openAddDocModal({{ project.id }})" style="margin-top: 15px;">➕ Добавить документ</button>
+            {% endif %}
+
+            <!-- Кнопка оценки -->
+            {% if project.doc_count > 0 and project.can_evaluate %}
+            <button class="btn btn-success" onclick="evaluateProject({{ project.id }})" style="margin-top: 15px;">📊 Оценить риски</button>
+            {% endif %}
+
+            <!-- Результаты оценки -->
+            {% if project.final_risk is not none %}
+            <div class="results-panel">
+                <h3>📈 Результаты оценки</h3>
+                <div class="results-grid">
+                    <div class="result-item">
+                        <div class="result-value">{{ project.final_risk }}</div>
+                        <div class="result-label">Итоговый риск</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-value">{{ project.avg_system_risk }}</div>
+                        <div class="result-label">Системный риск</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-value">{{ project.avg_mgmt_risk }}</div>
+                        <div class="result-label">Управленческий риск</div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+
+        {% if not projects %}
+        <div class="card">
+            <div class="empty-state">
+                <p>📋 Нет проектов. Создайте первый проект!</p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Модальное окно входа -->
+    <div class="modal-overlay {% if not authenticated %}active{% endif %}" id="loginModal">
+        <div class="modal-content login-modal-content">
+            <div class="modal-header">
+                <h3 style="text-align: center; width: 100%;">🔐 Вход в систему</h3>
+            </div>
+            <div class="login-icon">👤</div>
+            <div class="form-group">
+                <label for="loginRole">Ваша роль:</label>
+                <select id="loginRole">
+                    <option value="">-- Выберите роль --</option>
+                    {% for role_key in ROLES.keys() %}
+                    <option value="{{ role_key }}">{{ ROLES[role_key]['icon'] }} {{ role_key }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="loginPassword">Пароль:</label>
+                <input type="password" id="loginPassword" placeholder="Введите пароль...">
+            </div>
+            <button class="btn btn-primary" onclick="login()" style="width: 100%;">Войти</button>
+        </div>
+    </div>
+
+    <!-- Модальное окно редактирования влияния проекта -->
+    <div class="modal-overlay" id="impactModal">
+        <div class="modal-content" style="max-width: 400px;">
+            <div class="modal-header">
+                <h3>⚙️ Изменить приоритет проекта</h3>
+                <button class="modal-close" onclick="closeImpactModal()">×</button>
+            </div>
+            <div class="form-group">
+                <label for="editProjectImpact">Приоритет проекта (от 1 до 10):</label>
+                <input type="number" id="editProjectImpact" min="0.01" max="1.0" step="0.01" value="0.5">
+            </div>
+            <button class="btn btn-primary" onclick="saveProjectImpact()">💾 Сохранить</button>
+            <button class="btn btn-danger" onclick="closeImpactModal()">❌ Отмена</button>
+        </div>
+    </div>
+
+    <!-- Модальное окно добавления документа -->
+    <div class="modal-overlay" id="addDocModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>➕ Добавить документ</h3>
+                <button class="modal-close" onclick="closeAddDocModal()">×</button>
+            </div>
+            <div class="form-group">
+                <label for="addDocName">Название:</label>
+                <input type="text" id="addDocName" placeholder="Название документа...">
+            </div>
+            <div class="form-group">
+                <label for="addDocType">Тип:</label>
+                <select id="addDocType">
+                    <option value="">-- Тип --</option>
+                    {% for type_key, type_info in doc_types.items() %}
+                    <option value="{{ type_key }}">{{ type_info.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="addDocFile">Файл Word (.docx):</label>
+                <input type="file" id="addDocFile" accept=".docx">
+                <small style="color: #666; display: block; margin-top: 5px;">Загрузите файл .docx для извлечения текста</small>
+            </div>
+            <button class="btn btn-primary" onclick="saveNewDocument()">💾 Добавить</button>
+            <button class="btn btn-danger" onclick="closeAddDocModal()">❌ Отмена</button>
+        </div>
+    </div>
+
+    <!-- Модальное окно редактирования документа -->
+    <div class="modal-overlay" id="editModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>✏️ Редактировать документ</h3>
+                <button class="modal-close" onclick="closeEditModal()">×</button>
+            </div>
+            <div class="form-group">
+                <label for="editDocName">Название:</label>
+                <input type="text" id="editDocName" placeholder="Название документа...">
+            </div>
+            <div class="form-group">
+                <label for="editDocType">Тип:</label>
+                <select id="editDocType">
+                    <option value="">-- Тип --</option>
+                    {% for type_key, type_info in doc_types.items() %}
+                    <option value="{{ type_key }}">{{ type_info.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="editDocContent">Содержимое:</label>
+                <textarea id="editDocContent" placeholder="Содержимое документа..."></textarea>
+            </div>
+            <button class="btn btn-primary" onclick="saveDocument()">💾 Сохранить</button>
+            <button class="btn btn-danger" onclick="closeEditModal()">❌ Отмена</button>
+        </div>
+    </div>
+
+    <script>
+        // Сохранение состояния сворачивания в localStorage
+        function saveProjectState(projectId, isCollapsed) {
+            try {
+                const state = JSON.parse(localStorage.getItem('projectStates') || '{}');
+                state[projectId] = isCollapsed;
+                localStorage.setItem('projectStates', JSON.stringify(state));
+            } catch (e) {
+                console.error('Ошибка сохранения состояния проекта:', e);
+            }
+        }
+
+        function savePermissionsState(projectId, isCollapsed) {
+            try {
+                const state = JSON.parse(localStorage.getItem('permissionsStates') || '{}');
+                state[projectId] = isCollapsed;
+                localStorage.setItem('permissionsStates', JSON.stringify(state));
+            } catch (e) {
+                console.error('Ошибка сохранения состояния разрешений:', e);
+            }
+        }
+
+        function loadProjectStates() {
+            try {
+                return JSON.parse(localStorage.getItem('projectStates') || '{}');
+            } catch (e) {
+                console.error('Ошибка загрузки состояния проектов:', e);
+                return {};
+            }
+        }
+
+        function loadPermissionsStates() {
+            try {
+                return JSON.parse(localStorage.getItem('permissionsStates') || '{}');
+            } catch (e) {
+                console.error('Ошибка загрузки состояния разрешений:', e);
+                return {};
+            }
+        }
+
+        // Инициализация при загрузке страницы
+        document.addEventListener('DOMContentLoaded', function() {
+            // Загружаем сохранённые состояния
+            const projectStates = loadProjectStates();
+            const permissionsStates = loadPermissionsStates();
+
+            // Инициализация иконок сворачивания проектов
+            document.querySelectorAll('.project-body.collapsed').forEach(function(body) {
+                const projectId = body.id.replace('projectBody_', '');
+                const toggleIcon = document.getElementById(`toggleIcon_${projectId}`);
+                if (toggleIcon) {
+                    toggleIcon.innerHTML = '▶';
+                }
+                // Восстанавливаем сохранённое состояние
+                if (projectStates[projectId]) {
+                    body.classList.add('collapsed');
+                    if (toggleIcon) toggleIcon.innerHTML = '▶';
+                }
+            });
+
+            // Восстанавливаем состояние вкладок разрешений
+            Object.keys(permissionsStates).forEach(function(projectId) {
+                if (permissionsStates[projectId]) {
+                    const permContent = document.getElementById(`permContent_${projectId}`);
+                    const toggleBtn = document.getElementById(`permToggle_${projectId}`);
+                    if (permContent) {
+                        permContent.style.display = 'none';
+                    }
+                    if (toggleBtn) {
+                        toggleBtn.innerHTML = '▶';
+                    }
+                }
+            });
+            
+            // Enter для входа
+            const passInput = document.getElementById('loginPassword');
+            if (passInput) {
+                passInput.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') login();
+                });
+            }
+            
+            // Инициализация состояния чекбоксов редактирования
+            document.querySelectorAll('.user-visible').forEach(function(viewCheckbox) {
+                const projectId = viewCheckbox.dataset.projectId;
+                const userId = viewCheckbox.dataset.userId;
+                const editCheckbox = document.querySelector(`.user-editable[data-project-id="${projectId}"][data-user-id="${userId}"]`);
+                if (editCheckbox) {
+                    if (viewCheckbox.checked) {
+                        editCheckbox.disabled = false;
+                    } else {
+                        editCheckbox.checked = false;
+                        editCheckbox.disabled = true;
+                    }
+                }
+            });
+        });
+
+        async function login() {
+            const role = document.getElementById('loginRole').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            if (!role) { alert('Выберите роль'); return; }
+            
+            try {
+                const response = await fetch('/login', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({role, password}),
+                    credentials: 'include'
+                });
+                const data = await response.json();
+                if (response.ok) {
+                    location.reload();
+                } else {
+                    alert(data.error);
+                }
+            } catch (error) { alert('Ошибка подключения'); }
+        }
+
+        async function logout() {
+            if (!confirm('Выйти из системы?')) return;
+            try {
+                await fetch('/logout', {
+                    method: 'POST',
+                    credentials: 'include'
+                });
+                location.reload();
+            } catch (error) { alert('Ошибка выхода'); }
+        }
+
+        // Управление пользователями
+        async function createUser(projectId) {
+            const nameInput = document.getElementById(`newUserName_${projectId}`);
+            const roleInput = document.getElementById(`newUserRole_${projectId}`);
+            const name = nameInput.value.trim();
+            const role = roleInput.value;
+            
+            if (!name) { alert('Введите имя пользователя'); return; }
+            if (!role) { alert('Выберите роль'); return; }
+            
+            try {
+                // Создаём пользователя
+                const response = await fetch('/api/users', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({name, role}),
+                    credentials: 'include'
+                });
+                const data = await response.json();
+                if (response.ok) {
+                    // Добавляем пользователя в проект
+                    const user_id = data.id;
+                    await fetch(`/api/projects/${projectId}/add-user/${user_id}`, {
+                        method: 'POST',
+                        credentials: 'include'
+                    });
+                    alert(data.message);
+                    nameInput.value = '';
+                    location.reload();
+                } else {
+                    alert(data.error);
+                }
+            } catch (error) {
+                alert('Ошибка подключения');
+            }
+        }
+
+        async function deleteUser(userId, projectId) {
+            if (!confirm('Удалить пользователя из проекта?')) return;
+            try {
+                // Удаляем пользователя из проекта
+                await fetch(`/api/projects/${projectId}/remove-user/${userId}`, {
+                    method: 'DELETE',
+                    credentials: 'include'
+                });
+                location.reload();
+            } catch (error) {
+                alert('Ошибка подключения');
+            }
+        }
+
+        // Управление индивидуальными разрешениями пользователей
+        document.addEventListener('change', function(e) {
+            if (e.target.classList.contains('user-visible') || e.target.classList.contains('user-editable')) {
+                const projectId = e.target.dataset.projectId;
+                const userId = e.target.dataset.userId;
+                
+                // Если изменили чекбокс видимости - обновляем состояние чекбокса редактирования
+                if (e.target.classList.contains('user-visible')) {
+                    const editableCheckbox = document.querySelector(`.user-editable[data-project-id="${projectId}"][data-user-id="${userId}"]`);
+                    if (e.target.checked) {
+                        editableCheckbox.disabled = false;
+                    } else {
+                        editableCheckbox.checked = false;
+                        editableCheckbox.disabled = true;
+                    }
+                }
+                
+                saveUserPermission(projectId, userId);
+            }
+        });
+
+        async function saveUserPermission(projectId, userId) {
+            const visibleCheckbox = document.querySelector(`.user-visible[data-project-id="${projectId}"][data-user-id="${userId}"]`);
+            const editableCheckbox = document.querySelector(`.user-editable[data-project-id="${projectId}"][data-user-id="${userId}"]`);
+            
+            if (!visibleCheckbox || !editableCheckbox) return;
+            
+            const visible = visibleCheckbox.checked;
+            const editable = editableCheckbox.checked;
+            
+            // Если хотя бы одна галочка установлена - добавляем пользователя в проект
+            if (visible || editable) {
+                try {
+                    await fetch(`/api/projects/${projectId}/add-user/${userId}`, {
+                        method: 'POST',
+                        credentials: 'include'
+                    });
+                } catch (error) {
+                    console.error('Ошибка добавления пользователя:', error);
+                }
+            }
+            
+            try {
+                const response = await fetch(`/api/projects/${projectId}/user-permissions`, {
+                    method: 'PUT',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({user_id: userId, visible, editable}),
+                    credentials: 'include'
+                });
+                const data = await response.json();
+                if (response.ok) {
+                    console.log(data.message);
+                } else {
+                    alert(data.error);
+                }
+            } catch (error) {
+                alert('Ошибка подключения');
+            }
+        }
+
+        async function createProject() {
+            const name = document.getElementById('projectName').value.trim();
+            const impact = parseFloat(document.getElementById('projectImpact').value);
+
+            if (!name) { alert('Введите название проекта'); return; }
+            if (isNaN(impact) || impact < 1 || impact > 10) { alert('Приоритет должен быть от 1 до 10'); return; }
+
+            try {
+                const response = await fetch('/api/projects', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({name, impact}),
+                    credentials: 'include'
+                });
+                const data = await response.json();
+                if (response.ok) { 
+                    alert(data.message); 
+                    document.getElementById('projectName').value = ''; 
+                    location.reload(); 
+                } else if (response.status === 403) {
+                    alert('У вас нет прав для создания проектов');
+                } else {
+                    alert(data.error); 
+                }
+            } catch (error) { alert('Ошибка подключения'); }
+        }
+
+        async function deleteProject(projectId) {
+            if (!confirm('Удалить проект?')) return;
+            try {
+                const response = await fetch(`/api/projects/${projectId}`, {
+                    method: 'DELETE',
+                    credentials: 'include'
+                });
+                if (response.status === 403) {
+                    alert('У вас нет прав для удаления проектов');
+                    return;
+                }
+                location.reload();
+            } catch (error) { alert('Ошибка удаления'); }
+        }
+
+        async function deleteDocument(projectId, docIndex) {
+            if (!confirm('Удалить документ?')) return;
+            try {
+                const response = await fetch(`/api/projects/${projectId}/documents/${docIndex}`, {
+                    method: 'DELETE',
+                    credentials: 'include'
+                });
+                if (response.status === 403) {
+                    alert('У вас нет прав для удаления документов');
+                    return;
+                }
+                location.reload();
+            } catch (error) { alert('Ошибка удаления'); }
+        }
+
+        async function evaluateProject(projectId) {
+            if (!confirm('Оценить риски проекта?')) return;
+            try {
+                const response = await fetch(`/api/projects/${projectId}/evaluate`, {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: {'Content-Type': 'application/json'}
+                });
+                console.log('Response status:', response.status);
+                const data = await response.json();
+                console.log('Response data:', data);
+                if (response.ok) { 
+                    alert('Оценка завершена!'); 
+                    location.reload(); 
+                } else if (response.status === 403) {
+                    alert('У вас нет прав для оценки рисков');
+                } else {
+                    alert('Ошибка: ' + (data.error || 'Неизвестная ошибка'));
+                }
+            } catch (error) { 
+                console.error('Fetch error:', error);
+                alert('Ошибка подключения: ' + error.message); 
+            }
+        }
+
+        function toggleProject(projectId) {
+            const projectBody = document.getElementById(`projectBody_${projectId}`);
+            const toggleIcon = document.getElementById(`toggleIcon_${projectId}`);
+            
+            if (projectBody.classList.contains('collapsed')) {
+                projectBody.classList.remove('collapsed');
+                toggleIcon.innerHTML = '▼';
+                saveProjectState(projectId, false);
+            } else {
+                projectBody.classList.add('collapsed');
+                toggleIcon.innerHTML = '▶';
+                saveProjectState(projectId, true);
+            }
+        }
+
+        function togglePermissions(projectId) {
+            const permContent = document.getElementById(`permContent_${projectId}`);
+            const toggleBtn = document.getElementById(`permToggle_${projectId}`);
+            
+            if (permContent.style.display === 'none') {
+                permContent.style.display = 'block';
+                toggleBtn.innerHTML = '▼';
+                savePermissionsState(projectId, false);
+            } else {
+                permContent.style.display = 'none';
+                toggleBtn.innerHTML = '▶';
+                savePermissionsState(projectId, true);
+            }
+        }
+
+        // Модальное окно добавления документа
+        let currentAddDocProjectId = null;
+
+        function openAddDocModal(projectId) {
+            currentAddDocProjectId = projectId;
+            document.getElementById('addDocName').value = '';
+            document.getElementById('addDocType').value = '';
+            document.getElementById('addDocContent').value = '';
+            document.getElementById('addDocModal').classList.add('active');
+        }
+
+        function closeAddDocModal() {
+            document.getElementById('addDocModal').classList.remove('active');
+            currentAddDocProjectId = null;
+        }
+
+        async function saveNewDocument() {
+            if (!currentAddDocProjectId) return;
+            
+            const name = document.getElementById('addDocName').value.trim();
+            const type = document.getElementById('addDocType').value;
+            const fileInput = document.getElementById('addDocFile');
+            
+            if (!type) {
+                alert('Выберите тип документа');
+                return;
+            }
+            
+            if (!name && !fileInput.files.length) {
+                alert('Введите название или загрузите файл');
+                return;
+            }
+            
+            try {
+                const formData = new FormData();
+                formData.append('name', name);
+                formData.append('type', type);
+                if (fileInput.files.length > 0) {
+                    formData.append('file', fileInput.files[0]);
+                }
+                
+                const response = await fetch(`/api/projects/${currentAddDocProjectId}/documents`, {
+                    method: 'POST',
+                    body: formData,
+                    credentials: 'include'
+                });
+                const data = await response.json();
+                if (response.ok) {
+                    alert(data.message);
+                    closeAddDocModal();
+                    location.reload();
+                } else if (response.status === 403) {
+                    alert('У вас нет прав для добавления документов');
+                } else {
+                    alert(data.error);
+                }
+            } catch (error) {
+                alert('Ошибка подключения');
+            }
+        }
+
+        // Закрытие модального окна добавления по клику вне его
+        document.getElementById('addDocModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeAddDocModal();
+            }
+        });
+
+        let currentEditProjectId = null;
+        let currentEditDocIndex = null;
+
+        function openEditModal(projectId, docIndex) {
+            currentEditProjectId = projectId;
+            currentEditDocIndex = docIndex;
+            
+            const docItem = document.getElementById(`docItem_${projectId}_${docIndex}`);
+            const docHeader = docItem.querySelector('.document-title');
+            const docType = docItem.querySelector('.document-type');
+            const docContent = docItem.querySelector('.document-content');
+            
+            document.getElementById('editDocName').value = docHeader ? docHeader.textContent.trim() : '';
+            document.getElementById('editDocType').value = docType ? docType.textContent.trim() : '';
+            document.getElementById('editDocContent').value = docContent ? docContent.textContent.trim() : '';
+            
+            document.getElementById('editModal').classList.add('active');
+        }
+
+        function closeEditModal() {
+            document.getElementById('editModal').classList.remove('active');
+            currentEditProjectId = null;
+            currentEditDocIndex = null;
+        }
+
+        async function saveDocument() {
+            if (!currentEditProjectId || currentEditDocIndex === null) return;
+            
+            const name = document.getElementById('editDocName').value.trim();
+            const type = document.getElementById('editDocType').value;
+            const content = document.getElementById('editDocContent').value.trim();
+            
+            if (!type || !content) {
+                alert('Заполните тип и содержимое');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/projects/${currentEditProjectId}/documents/${currentEditDocIndex}`, {
+                    method: 'PUT',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({name, type, content}),
+                    credentials: 'include'
+                });
+                const data = await response.json();
+                if (response.ok) {
+                    alert('Документ обновлён!');
+                    closeEditModal();
+                    location.reload();
+                } else if (response.status === 403) {
+                    alert('У вас нет прав для редактирования документов');
+                } else {
+                    alert(data.error);
+                }
+            } catch (error) {
+                alert('Ошибка подключения');
+            }
+        }
+
+        // Закрытие модального окна по клику вне его
+        document.getElementById('editModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeEditModal();
+            }
+        });
+
+        // Модальное окно редактирования влияния
+        let currentImpactProjectId = null;
+
+        function openEditImpactModal(projectId, currentImpact) {
+            currentImpactProjectId = projectId;
+            document.getElementById('editProjectImpact').value = currentImpact;
+            document.getElementById('impactModal').classList.add('active');
+        }
+
+        function closeImpactModal() {
+            document.getElementById('impactModal').classList.remove('active');
+            currentImpactProjectId = null;
+        }
+
+        async function saveProjectImpact() {
+            if (!currentImpactProjectId) return;
+            
+            const impact = parseInt(document.getElementById('editProjectImpact').value);
+            
+            if (isNaN(impact) || impact < 1 || impact > 10) {
+                alert('Приоритет должен быть от 1 до 10');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/projects/${currentImpactProjectId}`, {
+                    method: 'PUT',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({impact}),
+                    credentials: 'include'
+                });
+                const data = await response.json();
+                if (response.ok) {
+                    alert('Приоритет проекта обновлён!');
+                    closeImpactModal();
+                    location.reload();
+                } else if (response.status === 403) {
+                    alert('У вас нет прав для изменения приоритета');
+                } else {
+                    alert(data.error);
+                }
+            } catch (error) {
+                alert('Ошибка подключения');
+            }
+        }
+
+        // Закрытие модального окна влияния по клику вне его
+        document.getElementById('impactModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeImpactModal();
+            }
+        });
+
+        // Инициализация диаграммы рисков
+        {% if chart_data and chart_data['labels'] %}
+        document.addEventListener('DOMContentLoaded', function() {
+            const ctx = document.getElementById('riskChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: {{ chart_data.labels|tojson }},
+                    datasets: [{
+                        label: 'Уровень риска',
+                        data: {{ chart_data.risks|tojson }},
+                        backgroundColor: {{ chart_data.colors|tojson }},
+                        borderColor: '#333',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 1.0,
+                            ticks: {
+                                callback: function(value) {
+                                    return (value * 100).toFixed(0) + '%';
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return 'Риск: ' + (context.parsed.y * 100).toFixed(1) + '%';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        });
+        {% endif %}
+    </script>
+</body>
+</html>

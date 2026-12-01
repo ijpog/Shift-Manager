@@ -1,0 +1,22 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<h1>Отчёт за неделю</h1>
+
+<div class="week-nav" style="margin-bottom:16px"><label style="font-weight:500;margin-right:8px">Проект:</label><select id="reportProjectFilter" onchange="loadReport()" style="padding:8px;border:2px solid #e0e0e0;border-radius:8px;font-size:0.9rem"><option value="">Все проекты</option>{% for proj in projects %}<option value="{{ proj.id }}">{{ proj.name }}</option>{% endfor %}</select></div><div class="week-nav">
+    <button onclick="changeReportWeek(-1)">← Прошлая</button>
+    <span id="weekLabel"></span>
+    <button onclick="changeReportWeek(1)">Следующая →</button>
+    <button onclick="goToTodayReport()">Эта неделя</button>
+</div>
+
+<div id="chartsContainer" style="display:grid; grid-template-columns: 1fr 1fr; gap:20px; margin-bottom:20px;">
+    <div class="card">
+        <canvas id="hoursChart"></canvas>
+    </div>
+    <div class="card">
+        <canvas id="payChart"></canvas>
+    </div>
+</div>
+
+<div id="reportContent"></div>
+{% endblock %}

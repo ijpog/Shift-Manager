@@ -1,0 +1,63 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<h1>Проекты</h1>
+<div id="alertBox"></div>
+<div class="card">
+<div class="page-header">
+<h2>Список проектов</h2>
+<button class="btn btn-primary" onclick="openProjectModal()">+ Добавить проект</button>
+</div>
+<div id="projectsList"></div>
+</div>
+<div class="modal-overlay" id="projectModal" style="display:none" onclick="closeModal(event)">
+<div class="modal" onclick="event.stopPropagation()">
+<h3>Новый проект</h3>
+<form id="projectForm" onsubmit="saveProject(event)">
+<div class="form-group">
+<label>Название проекта *</label>
+<input type="text" id="projectName" required>
+</div>
+<div class="modal-actions">
+<button type="button" class="btn btn-secondary" onclick="closeProjectModal()">Отмена</button>
+<button type="submit" class="btn btn-primary">Создать</button>
+</div>
+</form>
+</div>
+</div>
+<script>
+async function loadProjects() {
+const res = await fetch(`${API}/projects`);
+const projects = await res.json();
+const c = document.getElementById("projectsList");
+if (projects.length === 0) { c.innerHTML = "<div class='empty-state'><p>Нет проектов. Создайте первый!</p></div>"; return; }
+let h = "<table><thead><tr><th>ID</th><th>Название</th><th>Дата</th><th>Действия</th></tr></thead><tbody>";
+projects.forEach(p => {
+const d = p.created_at ? new Date(p.created_at).toLocaleDateString("ru-RU") : "-";
+h += "<tr><td>"+p.id+"</td><td>"+p.name+"</td><td>"+d+"</td><td><button class='btn btn-danger btn-sm' onclick='deleteProject("+p.id+")'>Удалить</button></td></tr>";
+});
+h += "</tbody></table>";
+c.innerHTML = h;
+}
+function openProjectModal() { document.getElementById("projectForm").reset(); document.getElementById("projectModal").style.display = "flex"; }
+function closeProjectModal() { document.getElementById("projectModal").style.display = "none"; }
+async function saveProject(e) {
+e.preventDefault();
+const n = document.getElementById("projectName").value.trim();
+if (!n) { showAlert("Введите название проекта"); return; }
+try {
+const r = await fetch(`${API}/projects`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: n }) });
+if (r.ok) { closeProjectModal(); loadProjects(); }
+else { const e = await r.json(); showAlert(e.error || "Ошибка"); }
+} catch { showAlert("Ошибка подключения"); }
+}
+async function deleteProject(id) {
+if (!confirm("Удалить проект?")) return;
+try {
+const r = await fetch(`${API}/projects/${id}`, { method: "DELETE" });
+if (r.ok) { loadProjects(); }
+else { const e = await r.json(); showAlert(e.error || "Ошибка"); }
+} catch { showAlert("Ошибка подключения"); }
+}
+document.addEventListener("DOMContentLoaded", () => { loadProjects(); });
+</script>
+{% endblock %}
